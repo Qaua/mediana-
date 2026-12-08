@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мәдина Рестораны — QR Меню</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0e1c16;
+            --card-bg: #152920;
+            --gold: #d4af37;
+            --gold-light: #f3e5ab;
+            --text-main: #f5f5f5;
+            --text-muted: #a3b8ae;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Montserrat', sans-serif;
+            padding-bottom: 40px;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            padding: 35px 20px 25px;
+            background: linear-gradient(180deg, #08120e 0%, var(--bg-dark) 100%);
+            border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+        }
+
+        .brand-sub {
+            font-size: 11px;
+            letter-spacing: 3px;
+            color: var(--gold);
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        h1 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 38px;
+            color: var(--gold-light);
+            letter-spacing: 2px;
+            font-weight: 700;
+        }
+
+        .location {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 5px;
+        }
+
+        /* Search & Categories */
+        .controls {
+            padding: 15px 16px;
+            position: sticky;
+            top: 0;
+            background: rgba(14, 28, 22, 0.95);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.15);
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 25px;
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            background: var(--card-bg);
+            color: white;
+            font-size: 14px;
+            outline: none;
+            margin-bottom: 12px;
+        }
+
+        .categories {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            scrollbar-width: none;
+        }
+        .categories::-webkit-scrollbar { display: none; }
+
+        .cat-btn {
+            background: var(--card-bg);
+            color: var(--text-muted);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .cat-btn.active {
+            background: var(--gold);
+            color: #08120e;
+            font-weight: 600;
+            border-color: var(--gold);
+        }
+
+        /* Menu Grid */
+        .menu-container {
+            padding: 16px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .menu-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            border-radius: 16px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            gap: 14px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        .menu-img {
+            width: 95px;
+            height: 95px;
+            border-radius: 12px;
+            object-fit: cover;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            flex-shrink: 0;
+        }
+
+        .menu-info {
+            flex: 1;
+        }
+
+        .menu-cat-tag {
+            font-size: 10px;
+            color: var(--gold);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .menu-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 21px;
+            font-weight: 700;
+            color: #fff;
+            margin: 2px 0 4px;
+        }
+
+        .menu-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.4;
+            margin-bottom: 8px;
+        }
+
+        .menu-price {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--gold-light);
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        footer a {
+            color: var(--gold);
+            text-decoration: none;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand-sub">HALAL & ORGANIC</div>
+        <h1>МӘДИНА</h1>
+        <div class="location">Баян-Өлгий • Ресторан & Дәмхана</div>
+    </header>
+
+    <div class="controls">
+        <input type="text" id="searchInput" class="search-box" placeholder="Тағам атауын іздеу..." onkeyup="filterMenu()">
+        <div class="categories" id="categoryButtons">
+            <button class="cat-btn active" onclick="selectCategory('Барлығы', this)">Барлығы</button>
+            <button class="cat-btn" onclick="selectCategory('Ыстық тағамдар', this)">Ыстық тағамдар</button>
+            <button class="cat-btn" onclick="selectCategory('Ұлттық тағамдар', this)">Ұлттық тағамдар</button>
+            <button class="cat-btn" onclick="selectCategory('Салаттар', this)">Салаттар</button>
+            <button class="cat-btn" onclick="selectCategory('Сусындар', this)">Сусындар</button>
+        </div>
+    </div>
+
+    <div class="menu-container" id="menuList"></div>
+
+    <footer>
+        Ас болсын! • <a href="admin.html">Админ</a>
+    </footer>
+
+    <script>
+        // ==========================================
+        // АДМИН ПАНЕЛЬДЕН КӨШІРІЛГЕН КОДТЫ ОСЫ ЖЕРГЕ ҚОЯСЫЗ:
+        const defaultMenu = [
+            {
+                id: 1,
+                name: "Қазақша ет (Бешбармақ)",
+                category: "Ұлттық тағамдар",
+                price: "18,000 ₮",
+                desc: "Жылқы еті, қазы-қарта, қолдан жайылған қамыр, тұздық.",
+                img: "https://images.unsplash.com/photo-1544025162-d76694265947?w=400&q=80"
+            },
+            {
+                id: 2,
+                name: "Қуырдақ (Бауыр мен ет)",
+                category: "Ыстық тағамдар",
+                price: "15,500 ₮",
+                desc: "Жас қой еті, картоп, пияз және дәмдеуіштермен қуырылған.",
+                img: "https://images.unsplash.com/photo-1600891964092-4316c288032e?w=400&q=80"
+            },
+            {
+                id: 3,
+                name: "Көкөніс салаты",
+                category: "Салаттар",
+                price: "8,000 ₮",
+                desc: "Балғын қияр, қызанақ, зәйтүн майы және аскөк.",
+                img: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&q=80"
+            },
+            {
+                id: 4,
+                name: "Сүтті шай (Құман)",
+                category: "Сусындар",
+                price: "4,500 ₮",
+                desc: "Дәстүрлі қою сүтті шай, тары-талқанмен.",
+                img: "https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=400&q=80"
+            }
+        ];
+        // ==========================================
+
+        let menuData = JSON.parse(localStorage.getItem('madina_menu')) || defaultMenu;
+        let currentCategory = 'Барлығы';
+
+        function renderMenu() {
+            const container = document.getElementById('menuList');
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            container.innerHTML = '';
+
+            const filtered = menuData.filter(item => {
+                const matchCat = currentCategory === 'Барлығы' || item.category === currentCategory;
+                const matchSearch = item.name.toLowerCase().includes(search) || item.desc.toLowerCase().includes(search);
+                return matchCat && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color:#a3b8ae; margin-top:20px;">Тағам табылмады</p>';
+                return;
+            }
+
+            filtered.forEach(item => {
+                container.innerHTML += `
+                    <div class="menu-card">
+                        <img src="${item.img}" alt="${item.name}" class="menu-img" onerror="this.src='https://via.placeholder.com/100/152920/d4af37?text=Мәдина'">
+                        <div class="menu-info">
+                            <div class="menu-cat-tag">${item.category}</div>
+                            <div class="menu-title">${item.name}</div>
+                            <div class="menu-desc">${item.desc}</div>
+                            <div class="menu-price">${item.price}</div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function selectCategory(cat, btn) {
+            currentCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderMenu();
+        }
+
+        function filterMenu() {
+            renderMenu();
+        }
+
+        renderMenu();
+    </script>
+</body>
+</html>
