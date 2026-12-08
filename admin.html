@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мәдина — Админ Панель</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0e1c16;
+            --card-bg: #152920;
+            --gold: #d4af37;
+            --text-main: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Montserrat', sans-serif; }
+        body { background: var(--bg-dark); color: var(--text-main); padding: 20px; max-width: 600px; margin: 0 auto; }
+        h2 { color: var(--gold); margin-bottom: 15px; text-align: center; }
+        .box { background: var(--card-bg); padding: 18px; border-radius: 14px; border: 1px solid rgba(212,175,55,0.3); margin-bottom: 20px; }
+        input, select, textarea {
+            width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 8px;
+            border: 1px solid rgba(212,175,55,0.4); background: #0b1611; color: white; font-size: 14px;
+        }
+        button {
+            width: 100%; padding: 12px; border: none; border-radius: 8px;
+            background: var(--gold); color: #08120e; font-weight: 600; font-size: 15px; cursor: pointer;
+        }
+        .btn-danger { background: #b03a2e; color: white; padding: 6px 12px; width: auto; font-size: 12px; }
+        .btn-copy { background: #1e8449; color: white; margin-top: 10px; }
+        .item-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .item-row img { width: 45px; height: 45px; border-radius: 6px; object-fit: cover; margin-right: 10px; }
+        .item-left { display: flex; align-items: center; }
+        #adminContent { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="loginBox" class="box" style="margin-top: 50px;">
+        <h2>Админ Кіру</h2>
+        <input type="password" id="passInput" placeholder="Құпия сөзді енгізіңіз (1234)">
+        <button onclick="checkPass()">Кіру</button>
+    </div>
+
+    <div id="adminContent">
+        <h2>Мәдина — Меню Басқару</h2>
+        <p style="text-align:center; margin-bottom:15px;"><a href="index.html" style="color:var(--gold);">← Негізгі менюді көру</a></p>
+
+        <!-- Жаңа тағам қосу -->
+        <div class="box">
+            <h3 style="margin-bottom:12px; color:#f3e5ab; font-size:16px;">+ Жаңа тағам қосу</h3>
+            <input type="text" id="foodName" placeholder="Тағам атауы (мыс: Палау)">
+            <select id="foodCat">
+                <option value="Ыстық тағамдар">Ыстық тағамдар</option>
+                <option value="Ұлттық тағамдар">Ұлттық тағамдар</option>
+                <option value="Салаттар">Салаттар</option>
+                <option value="Сусындар">Сусындар</option>
+            </select>
+            <input type="text" id="foodPrice" placeholder="Бағасы (мыс: 14,000 ₮)">
+            <textarea id="foodDesc" rows="2" placeholder="Құрамы немесе қысқаша сипаттамасы"></textarea>
+            
+            <label style="font-size:12px; color:#a3b8ae; display:block; margin-bottom:5px;">Сурет таңдау (телефоннан) немесе сілтеме:</label>
+            <input type="file" id="foodFile" accept="image/*" onchange="encodeImage(this)">
+            <input type="text" id="foodImgUrl" placeholder="Немесе суреттің интернет сілтемесі (https://...)">
+            
+            <button onclick="addFood()">Менюге қосу</button>
+        </div>
+
+        <!-- Қазіргі тағамдар тізімі -->
+        <div class="box">
+            <h3 style="margin-bottom:12px; color:#f3e5ab; font-size:16px;">Қазіргі тағамдар</h3>
+            <div id="adminList"></div>
+        </div>
+
+        <!-- GitHub-қа сақтау үшін экспорт -->
+        <div class="box">
+            <h3 style="margin-bottom:8px; color:#f3e5ab; font-size:16px;">Барлық қонақтарға жариялау</h3>
+            <p style="font-size:12px; color:#a3b8ae; margin-bottom:10px;">
+                Өзгерістерді барлық телефондарда көрсету үшін төмендегі батырманы басып кодты көшіріңіз де, GitHub-тағы <b>index.html</b> ішіндегі <code>const defaultMenu = [...]</code> бөлігіне ауыстырып сақтаңыз.
+            </p>
+            <button class="btn-copy" onclick="exportData()">Деректер кодын көшіру (Copy)</button>
+        </div>
+    </div>
+
+    <script>
+        let base64Img = "";
+        let menuData = JSON.parse(localStorage.getItem('madina_menu')) || [
+            { id: 1, name: "Қазақша ет (Бешбармақ)", category: "Ұлттық тағамдар", price: "18,000 ₮", desc: "Жылқы еті, қазы-қарта, қолдан жайылған қамыр.", img: "https://images.unsplash.com/photo-1544025162-d76694265947?w=400&q=80" }
+        ];
+
+        function checkPass() {
+            if (document.getElementById('passInput').value === '1234') {
+                document.getElementById('loginBox').style.display = 'none';
+                document.getElementById('adminContent').style.display = 'block';
+                renderAdminList();
+            } else {
+                alert('Құпия сөз қате!');
+            }
+        }
+
+        function encodeImage(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                // Суретті кішірейтіп сығу (телефон жадын толтырмау үшін)
+                const img = new Image();
+                img.src = e.target.result;
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxW = 400;
+                    const scale = maxW / img.width;
+                    canvas.width = maxW;
+                    canvas.height = img.height * scale;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    base64Img = canvas.toDataURL('image/jpeg', 0.7);
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function addFood() {
+            const name = document.getElementById('foodName').value;
+            const category = document.getElementById('foodCat').value;
+            const price = document.getElementById('foodPrice').value;
+            const desc = document.getElementById('foodDesc').value;
+            const imgUrl = document.getElementById('foodImgUrl').value;
+
+            if (!name || !price) {
+                alert('Тағам атауы мен бағасын жазыңыз!');
+                return;
+            }
+
+            const finalImg = base64Img || imgUrl || "https://via.placeholder.com/100/152920/d4af37?text=Мәдина";
+
+            menuData.push({
+                id: Date.now(),
+                name, category, price, desc, img: finalImg
+            });
+
+            localStorage.setItem('madina_menu', JSON.stringify(menuData));
+            
+            // Өрістерді тазалау
+            document.getElementById('foodName').value = '';
+            document.getElementById('foodPrice').value = '';
+            document.getElementById('foodDesc').value = '';
+            document.getElementById('foodImgUrl').value = '';
+            document.getElementById('foodFile').value = '';
+            base64Img = "";
+
+            renderAdminList();
+            alert('Тағам сәтті қосылды!');
+        }
+
+        function deleteFood(id) {
+            if (confirm('Бұл тағамды өшіресіз бе?')) {
+                menuData = menuData.filter(item => item.id !== id);
+                localStorage.setItem('madina_menu', JSON.stringify(menuData));
+                renderAdminList();
+            }
+        }
+
+        function renderAdminList() {
+            const list = document.getElementById('adminList');
+            list.innerHTML = '';
+            menuData.forEach(item => {
+                list.innerHTML += `
+                    <div class="item-row">
+                        <div class="item-left">
+                            <img src="${item.img}">
+                            <div>
+                                <div style="font-weight:600; font-size:14px;">${item.name}</div>
+                                <div style="color:var(--gold); font-size:12px;">${item.price} • ${item.category}</div>
+                            </div>
+                        </div>
+                        <button class="btn-danger" onclick="deleteFood(${item.id})">Өшіру</button>
+                    </div>
+                `;
+            });
+        }
+
+        function exportData() {
+            const codeString = "const defaultMenu = " + JSON.stringify(menuData, null, 4) + ";";
+            navigator.clipboard.writeText(codeString).then(() => {
+                alert('Код көшірілді! Енді GitHub-тағы index.html файлын ашып, ескі defaultMenu орнына қойып (Paste) сақтаңыз.');
+            });
+        }
+    </script>
+</body>
+</html>
